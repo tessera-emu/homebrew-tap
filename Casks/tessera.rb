@@ -1,6 +1,6 @@
 cask "tessera" do
-  version "0.1.0"
-  sha256 "500dda6c15e636303d17f39f872a6635ac76181099c3cbc07a8c5f25196482a5"
+  version "0.1.1"
+  sha256 "e809015065f24c4befbccadf8592cf3a8b38ac9256d0ef66b2bd2389edbe3c0b"
 
   url "https://github.com/tessera-emu/tessera/releases/download/v#{version}/tessera-#{version}-macos-universal.dmg"
   name "Tessera"
