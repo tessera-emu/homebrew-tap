@@ -1,0 +1,39 @@
+name: Update the cask
+
+# Every 6 hours, points the cask at Tessera's latest stable release, with the
+# hash from that release's SHA256SUMS.
+
+on:
+  schedule:
+    - cron: '20 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write # to keep the schedule on
+  contents: write
+
+concurrency: bump
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # GitHub turns schedules off after 60 days without a commit.
+      - run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/bump.yml/enable"
+      - uses: actions/checkout@v7
+      - name: Update the cask
+        run: |
+          set -euo pipefail
+          tag=$(gh release view --repo tessera-emu/tessera --json tagName -q .tagName)
+          version=${tag#v}
+          sha=$(gh release download "$tag" --repo tessera-emu/tessera -p SHA256SUMS -O - |
+            awk -v f="tessera-$version-macos-universal.dmg" '$2 == f { print $1 }')
+          [[ $version =~ ^[0-9]+(\.[0-9]+)+$ && $sha =~ ^[0-9a-f]{64}$ ]]
+          sed -i -E "s/^(  version ).*/\1\"$version\"/; s/^(  sha256 ).*/\1\"$sha\"/" Casks/tessera.rb
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Tessera $version"
+          git push
